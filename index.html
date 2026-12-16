@@ -97,14 +97,62 @@ td .btn{padding:6px 9px;font-size:11px}
  .grid2{grid-template-columns:1fr}.toolbar{align-items:stretch}.search{min-width:100%}
  .card{padding:14px;border-radius:15px}.stat{padding:10px}.stat b{font-size:21px}
 }
+
+/* Tampilan tabel HP: ubah setiap baris menjadi kartu tanpa scroll horizontal */
+@media(max-width:760px){
+  .table-wrap{overflow:visible;border:0;border-radius:0}
+  .table-wrap table{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0 10px}
+  .table-wrap thead{display:none}
+  .table-wrap tbody{display:block;width:100%}
+  .table-wrap tbody tr{
+    display:block;width:100%;padding:7px 12px;margin:0 0 11px;
+    border:1px solid #e2e8f0;border-radius:13px;background:#fff;
+    box-shadow:0 3px 10px rgba(15,23,42,.045);
+  }
+  .table-wrap tbody tr:hover td{background:transparent}
+  .table-wrap tbody td{
+    display:grid;grid-template-columns:minmax(82px,34%) minmax(0,1fr);
+    align-items:start;gap:9px;width:100%;min-width:0;
+    padding:9px 0;border:0;border-bottom:1px solid #f1f5f9;
+    font-size:13px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word;
+    white-space:normal;
+  }
+  .table-wrap tbody td:last-child{border-bottom:0}
+  .table-wrap tbody td::before{
+    content:attr(data-label);font-size:10px;font-weight:800;
+    color:#64748b;text-transform:uppercase;letter-spacing:.35px;
+  }
+  .table-wrap tbody td > *{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .table-wrap .teknisi-list{min-width:0}
+  .table-wrap .teknisi-name{white-space:normal;overflow-wrap:anywhere}
+  .table-wrap .badge{white-space:normal;justify-self:start}
+  .table-wrap td .btn{margin:2px 3px 2px 0}
+  .table-wrap tbody td[colspan]::before{display:none}
+  .table-wrap tbody td[colspan]{display:block;text-align:center}
+  #panel-dashboard .table-wrap table{min-width:0}
+  #panel-dashboard .table-wrap tbody tr{padding:7px 12px}
+  .rekap-teknisi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .rekap-teknisi-box{min-width:0;padding:10px}
+  .rekap-teknisi-name{font-size:12px}
+  .rekap-teknisi-total b{font-size:21px}
+}
+@media(max-width:380px){
+  .table-wrap tbody td{grid-template-columns:minmax(72px,32%) minmax(0,1fr);gap:7px;font-size:12px}
+  .table-wrap tbody td::before{font-size:9px}
+  .main{padding:10px}
+  .card{padding:11px}
+}
+
 </style>
 
 <style id="teknisi-vertical-style">
 .teknisi-list{
   display:flex;
   flex-direction:column;
+  align-items:flex-start;
   gap:5px;
-  min-width:145px;
+  min-width:0;
+  width:100%;
 }
 .teknisi-item{
   display:flex;
@@ -122,7 +170,8 @@ td .btn{padding:6px 9px;font-size:11px}
 }
 .teknisi-name{
   font-weight:700;color:#334155;
-  white-space:nowrap;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }
 .rekap-teknisi-grid{
   display:grid;
@@ -556,7 +605,7 @@ function openModal(type,id=null){
  <div class="field"><label>Jenis Gangguan *</label><select class="select" id="fJenis" required>
  <option value="">-- Pilih --</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Modem Error</option><option>Adaptor Mati</option><option>Sinyal pendek</option><option>Kabel Backbone Putus</option><option>Perapian Kabel</option><option>Penambahan Tiang</option></select></div>
  <div class="field"><label>Jenis Penggantian *</label><select class="select" id="fJenis2" required>
- <option value="">-- Pilih --</option><option>Ganti Kabel</option><option>Ganti Adaptor</option><option>Ganti Modem</option><option>Ganti Spliter</option><option>Resset Modem</option><option>Ganti Patchcord</option><option>pindah Lokasi Modem</option><option>Tidak ada Penggantian</option><option>Penggantian Tiang</option></select></div>
+ <option value="">-- Pilih --</option><option>Ganti Kabel</option><option>Ganti Adaptor</option><option>Ganti Modem</option><option>Resset Modem</option><option>Ganti Patchcord</option><option>pindah Lokasi Modem</option><option>Tidak ada Penggantian</option><option>Penggantian Tiang</option></select></div>
  <div class="field"><label>Keterangan</label><textarea id="fKet" rows="3">${esc(old?.ket)}</textarea></div>`;
  
  if(type==='pemasangan') extra=`
@@ -645,14 +694,20 @@ async function del(type,id){
   }catch(err){dbError(err)}
 }
 
-function renderTeknisiVertikal(value){
+function parseNamaTeknisi(value){
   const raw=String(value??'').trim();
-  if(!raw)return '<span style="color:#94a3b8">-</span>';
-  const names=raw.split(/\s*(?:,|\/|\n|\r|\s+dan\s+)\s*/i)
-    .map(x=>x.trim()).filter(Boolean);
-  const unique=[...new Set(names)];
-  return `<div class="teknisi-list">${unique.map((name,i)=>
-    `<div class="teknisi-item"><span class="teknisi-no">${i+1}</span><span class="teknisi-name">${esc(name)}</span></div>`
+  if(!raw)return [];
+  // Mendukung newline asli, teks literal \n, koma, garis miring, dan kata "dan".
+  const names=raw.split(/\s*(?:,|\/|\\n|\n|\r|\s+dan\s+)\s*/i)
+    .map(n=>n.trim().toLocaleUpperCase('id-ID')).filter(Boolean);
+  return [...new Set(names)];
+}
+
+function renderTeknisiVertikal(value){
+  const names=parseNamaTeknisi(value);
+  if(!names.length)return '<span style="color:#94a3b8">-</span>';
+  return `<div class="teknisi-list">${names.map((name,i)=>
+    `<div class="teknisi-item"><span class="teknisi-no">${i+1}.</span><span class="teknisi-name">${esc(name)}</span></div>`
   ).join('')}</div>`;
 }
 
@@ -888,10 +943,10 @@ function render(){
       `<span style="display:inline-block;font-weight:800;font-size:12px;line-height:1.4;color:${j===0?'#92400e':'#111827'};background:${j===0?'#ffedd5':'#f3f4f6'};padding:5px 8px;border-radius:999px;margin:2px 1px">${esc(jenis)}</span>`
     ).join('');
     const aksi=x._source==='gangguan'?rowButtons('gangguan',x.id):'<span class="badge orange">Data penggantian lama</span>';
-    return `<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${jenisHtml}</td><td>${esc(x.ket)}</td><td>${aksi}</td></tr>`;
+    return `<tr><td data-label="No.">${i+1}</td><td data-label="Tanggal">${formatTanggal(x.tanggal)}</td><td data-label="Pelanggan"><b>${esc(x.pelanggan)}</b></td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Jenis Gangguan / Penggantian">${jenisHtml}</td><td data-label="Keterangan">${esc(x.ket)||'-'}</td><td data-label="Aksi">${aksi}</td></tr>`;
   }).join('')||empty();
 
-  tablePemasangan.innerHTML=filterByMonth(filter(data.pemasangan,'searchPemasangan'),'monthPemasangan').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${esc(x.ket)}</td><td>${rowButtons('pemasangan',x.id)}</td></tr>`).join('')||empty();
+  tablePemasangan.innerHTML=filterByMonth(filter(data.pemasangan,'searchPemasangan'),'monthPemasangan').map((x,i)=>`<tr><td data-label="No.">${i+1}</td><td data-label="Tanggal">${formatTanggal(x.tanggal)}</td><td data-label="Pelanggan"><b>${esc(x.pelanggan)}</b></td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Keterangan">${esc(x.ket)||'-'}</td><td data-label="Aksi">${rowButtons('pemasangan',x.id)}</td></tr>`).join('')||empty();
 
   const all=[
     ...dg.map(x=>({...x,menu:'Gangguan',detail:x.jenis})),
@@ -899,7 +954,7 @@ function render(){
   ].sort((a,b)=>String(b.tanggal||'').localeCompare(String(a.tanggal||'')));
 
   renderOlt();
-  recent.innerHTML=all.map((x,i)=>`<tr><td><b>${i+1}</b></td><td>${esc(formatTanggal(x.tanggal))}</td><td><span class="badge ${x.menu.toLowerCase()}">${x.menu}</span></td><td>${esc(x.pelanggan)}</td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${esc(x.detail)}</td></tr>`).join('')||empty();
+  recent.innerHTML=all.map((x,i)=>`<tr><td data-label="No."><b>${i+1}</b></td><td data-label="Tanggal">${esc(formatTanggal(x.tanggal))}</td><td data-label="Menu"><span class="badge ${x.menu.toLowerCase()}">${x.menu}</span></td><td data-label="Pelanggan">${esc(x.pelanggan)}</td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Keterangan">${esc(x.detail)||'-'}</td></tr>`).join('')||empty();
 }
 function renderRekapTeknisi(gangguan,pemasangan,penggantian){
   const rekap=new Map();
@@ -910,10 +965,10 @@ function renderRekapTeknisi(gangguan,pemasangan,penggantian){
   ];
   sumber.forEach(({jenis,items})=>items.forEach(item=>{
     const namaUnik=new Map();
-    String(item.teknisi||'').trim()
-      .split(/\s*(?:,|\/|\n|\r|\s+dan\s+)\s*/i)
-      .map(n=>n.trim()).filter(Boolean)
-      .forEach(n=>{if(!namaUnik.has(n.toLocaleLowerCase('id-ID')))namaUnik.set(n.toLocaleLowerCase('id-ID'),n)});
+    parseNamaTeknisi(item.teknisi).forEach(n=>{
+      const key=n.toLocaleLowerCase('id-ID');
+      if(!namaUnik.has(key))namaUnik.set(key,n);
+    });
     namaUnik.forEach((nama,key)=>{
       if(!rekap.has(key))rekap.set(key,{nama,gangguan:0,pemasangan:0,penggantian:0,total:0});
       const row=rekap.get(key);row[jenis]++;row.total++;
