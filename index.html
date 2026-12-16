@@ -152,9 +152,6 @@ td .btn{padding:6px 9px;font-size:11px}
     <button class="active" data-panel="dashboard">📊 <span>Dashboard</span></button>
     <button data-panel="gangguan">🛠️ <span>Gangguan</span></button>
     <button data-panel="pemasangan">🔌 <span>Pemasangan</span></button>
-    <button data-panel="penggantian">♻️ <span>Penggantian</span></button>
-    <button data-panel="olt">📡 <span>OLT</span></button>
-    <button data-panel="telegram">📢 <span>Notif Telegram</span></button>
     <button data-panel="login">🔐 <span>Login Panel</span></button>
   </nav>
 
@@ -577,7 +574,9 @@ function openModal(type,id=null){
  let extra='';
  if(type==='gangguan') extra=`
  <div class="field"><label>Jenis Gangguan *</label><select class="select" id="fJenis" required>
- <option value="">-- Pilih --</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Router/Modem</option><option>Kabel Backbone</option><option>Perapian Kabel</option><option>Penggantian Tiang</option></select></div>
+ <option value="">-- Pilih --</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Modem Error</option><option>Adaptor Mati</option><option>Sinyal pendek</option><option>Kabel Backbone Putus</option><option>Perapian Kabel</option><option>Penambahan Tiang</option></select></div>
+ <div class="field"><label>Jenis Penggantian *</label><select class="select" id="fJenis2" required>
+ <option value="">-- Pilih --</option><option>Ganti Kabel</option><option>Ganti Adaptor</option><option>Ganti Modem</option><option>Resset Modem</option><option>Ganti Patchcord</option><option>pindah Lokasi Modem</option><option>Penggantian Tiang</option></select></div>
  <div class="field"><label>Keterangan</label><textarea id="fKet" rows="3">${esc(old?.ket)}</textarea></div>`;
  
  if(type==='pemasangan') extra=`
@@ -592,7 +591,11 @@ function openModal(type,id=null){
  
  document.getElementById('modalTitle').textContent=(id?'Edit ':'Tambah ')+(type==='gangguan'?'Gangguan':type==='pemasangan'?'Pemasangan':'Penggantian');
  document.getElementById('formBody').innerHTML=common+extra;
- if(old&&type==='gangguan')document.getElementById('fJenis').value=old.jenis||'';
+ if(old&&type==='gangguan'){
+    const jenisParts=String(old.jenis||'').split(' | ');
+    document.getElementById('fJenis').value=jenisParts[0]||'';
+    document.getElementById('fJenis2').value=jenisParts[1]||'';
+  }
  document.getElementById('modal').classList.add('show');
 }
 function closeModal(){document.getElementById('modal').classList.remove('show');editId=null}
@@ -607,7 +610,9 @@ document.getElementById('form').onsubmit=async e=>{
     ket:document.getElementById('fKet')?.value.trim()||''
   };
   if(currentType==='gangguan'){
-    o.jenis=document.getElementById('fJenis').value;
+    const jenis1=document.getElementById('fJenis').value;
+    const jenis2=document.getElementById('fJenis2').value;
+    o.jenis=jenis1+' | '+jenis2;
     o.jumlah=1;
   }
   if(currentType==='pemasangan'){
@@ -617,6 +622,7 @@ document.getElementById('form').onsubmit=async e=>{
     o.port='';
   }
   if(currentType==='penggantian'){
+    o.jenis=document.getElementById('fJenis').value;
     o.lama=fLama.value.trim();
     o.baru=fBaru.value.trim();
     o.jumlah=1;
