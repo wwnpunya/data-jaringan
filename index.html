@@ -199,7 +199,6 @@ td .btn{padding:6px 9px;font-size:11px}
   <div class="stats">
     <div class="stat clickable" onclick="switchPanel('gangguan')"><small>Total Gangguan</small><b id="sGangguan">0</b></div>
     <div class="stat clickable" onclick="switchPanel('pemasangan')"><small>Total Pemasangan</small><b id="sPemasangan">0</b></div>
-    <div class="stat clickable" onclick="switchPanel('penggantian')"><small>Total Penggantian</small><b id="sPenggantian">0</b></div>
     <div class="stat"><small>Total Kegiatan</small><b id="sTotal">0</b></div>
   </div>
   <div class="card" style="margin-top:18px">
@@ -232,7 +231,7 @@ td .btn{padding:6px 9px;font-size:11px}
       <button class="btn secondary" type="button" onclick="resetMonthFilter('monthGangguan','searchGangguan')">↺ Reset</button>
       <button class="btn primary" onclick="openModal('gangguan')">＋ Tambah Gangguan</button>
     </div>
-    <div class="table-wrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Nama Pelanggan</th><th>Teknisi</th><th>Jenis Gangguan</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody id="tableGangguan"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Nama Pelanggan</th><th>Teknisi</th><th>Jenis Gangguan / Penggantian</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody id="tableGangguan"></tbody></table></div>
   </div>
 </section>
 
@@ -262,31 +261,6 @@ td .btn{padding:6px 9px;font-size:11px}
   </div>
 </section>
 
-<section class="panel" id="panel-penggantian">
-  <div class="card">
-    <div class="toolbar">
-      <input class="search" id="searchPenggantian" placeholder="Cari nama pelanggan...">
-      <div style="min-width:180px"><select class="select" id="monthPenggantian">
-        <option value="">Semua Bulan</option>
-        <option value="1">Januari</option>
-        <option value="2">Februari</option>
-        <option value="3">Maret</option>
-        <option value="4">April</option>
-        <option value="5">Mei</option>
-        <option value="6">Juni</option>
-        <option value="7">Juli</option>
-        <option value="8">Agustus</option>
-        <option value="9">September</option>
-        <option value="10">Oktober</option>
-        <option value="11">November</option>
-        <option value="12">Desember</option>
-      </select></div>
-      <button class="btn secondary" type="button" onclick="resetMonthFilter('monthPenggantian','searchPenggantian')">↺ Reset</button>
-      <button class="btn primary" onclick="openModal('penggantian')">＋ Tambah Penggantian</button>
-    </div>
-    <div class="table-wrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Nama Pelanggan</th><th>Teknisi</th><th>Barang Diganti</th><th>Barang Baru</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody id="tablePenggantian"></tbody></table></div>
-  </div>
-</section>
 
 <section class="panel" id="panel-olt">
   <div class="card">
@@ -524,7 +498,6 @@ function setDefaultCurrentMonth(){
   const dM=document.getElementById('dashboardMonth'); if(dM && !dM.value) dM.value=curMonth;
   const mG=document.getElementById('monthGangguan'); if(mG && !mG.value) mG.value=curMonth;
   const mP=document.getElementById('monthPemasangan'); if(mP && !mP.value) mP.value=curMonth;
-  const mPg=document.getElementById('monthPenggantian'); if(mPg && !mPg.value) mPg.value=curMonth;
 }
 
 function switchPanel(panelName) {
@@ -564,19 +537,26 @@ function dbError(err){
 function openModal(type,id=null){
  currentType=type;editId=id;
  const old=id?data[type].find(x=>x.id==id):null;
+ const daftarTeknisi=['NAFIS','IBRA','DEDI','FANI','RIYANTO','PAKNO'];
+ const teknisiLama=String(old?.teknisi||'').split(/\s*(?:,|\/|\n|\r|\s+dan\s+)\s*/i).map(n=>n.trim().toUpperCase()).filter(Boolean);
  const common=`
  <div class="grid2">
   <div class="field"><label>Tanggal *</label><input class="input" type="date" id="fTanggal" required value="${old?.tanggal||new Date().toISOString().slice(0,10)}"></div>
   <div class="field"><label>Nama Pelanggan *</label><input class="input" id="fPelanggan" required value="${esc(old?.pelanggan)}"></div>
  </div>
- <div class="field"><label>Nama Teknisi *</label><textarea class="input" id="fTeknisi" required rows="3" placeholder="Teknisi 1&#10;Teknisi 2&#10;Teknisi 3">${esc(old?.teknisi)}</textarea><small style="display:block;color:#64748b;font-size:11px;margin-top:5px">Bisa diisi satu nama per baris. Nomor akan dibuat otomatis secara vertikal.</small></div>`;
- 
+ <div class="field"><label>Nama Teknisi * (Pilih dengan checklist)</label>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;border:1px solid #d7dce5;border-radius:11px;background:#fff">
+   ${daftarTeknisi.map(n=>`<label style="display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;color:#334155;cursor:pointer"><input type="checkbox" name="fTeknisi" value="${n}" ${teknisiLama.includes(n)?'checked':''} style="width:17px;height:17px;accent-color:#4f46e5">${n}</label>`).join('')}
+  </div>
+  <small style="display:block;color:#64748b;font-size:11px;margin-top:5px">Centang satu atau lebih nama teknisi yang bertugas.</small>
+ </div>`;
+
  let extra='';
  if(type==='gangguan') extra=`
  <div class="field"><label>Jenis Gangguan *</label><select class="select" id="fJenis" required>
- <option value="">-- Pilih --</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Router/Modem</option><option>Kabel Backbone</option><option>Perapian Kabel</option><option>Penggantian Tiang</option></select></div>
+ <option value="">-- Pilih --</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Modem Error</option><option>Adaptor Mati</option><option>Sinyal pendek</option><option>Kabel Backbone Putus</option><option>Perapian Kabel</option><option>Penambahan Tiang</option></select></div>
  <div class="field"><label>Jenis Penggantian *</label><select class="select" id="fJenis2" required>
- <option value="">-- Pilih --</option><option>Penggantian Kabel</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Router/Modem</option><option>Kabel Backbone</option><option>Perapian Kabel</option><option>Penggantian Tiang</option></select></div>
+ <option value="">-- Pilih --</option><option>Ganti Kabel</option><option>Ganti Adaptor</option><option>Ganti Modem</option><option>Ganti Spliter</option><option>Resset Modem</option><option>Ganti Patchcord</option><option>pindah Lokasi Modem</option><option>Tidak ada Penggantian</option><option>Penggantian Tiang</option></select></div>
  <div class="field"><label>Keterangan</label><textarea id="fKet" rows="3">${esc(old?.ket)}</textarea></div>`;
  
  if(type==='pemasangan') extra=`
@@ -602,11 +582,15 @@ function closeModal(){document.getElementById('modal').classList.remove('show');
 
 document.getElementById('form').onsubmit=async e=>{
   e.preventDefault();
+  if(!document.querySelector('input[name="fTeknisi"]:checked')){
+    alert('Pilih minimal satu nama teknisi terlebih dahulu.');
+    return;
+  }
   const o={
     tanggal:fTanggal.value,
     pelanggan:fPelanggan.value.trim(),
     hp:'',
-    teknisi:fTeknisi.value.trim(),
+    teknisi:Array.from(document.querySelectorAll('input[name="fTeknisi"]:checked')).map(el=>el.value).join('\\n'),
     ket:document.getElementById('fKet')?.value.trim()||''
   };
   if(currentType==='gangguan'){
@@ -878,31 +862,40 @@ function resetDashboardMonth(){
 
 function render(){
   data.olt=data.olt||[];
-  data.gangguan=(data.gangguan||[]).map(x=>({...x,jumlah:1}));
-  data.penggantian=(data.penggantian||[]).map(x=>({...x,jumlah:1}));
+  data.gangguan=(data.gangguan||[]).map(x=>({...x,jumlah:1,_source:'gangguan'}));
+  data.penggantian=(data.penggantian||[]).map(x=>({
+    ...x,
+    jumlah:1,
+    _source:'penggantian',
+    jenis:'Penggantian Perangkat | '+[x.lama,x.baru].filter(Boolean).join(' → ')
+  }));
 
-  const dg=filterByDashboardMonth(data.gangguan);
+  // Semua data Gangguan dan Penggantian lama ditampilkan dalam satu daftar Gangguan.
+  const semuaGangguan=[...data.gangguan,...data.penggantian]
+    .sort((a,b)=>String(b.tanggal||'').localeCompare(String(a.tanggal||'')));
+  const dg=filterByDashboardMonth(semuaGangguan);
   const dp=filterByDashboardMonth(data.pemasangan||[]);
-  const dpg=filterByDashboardMonth(data.penggantian);
 
-  const jumlahPenggantian=dpg.length;
-  const jumlahGangguan=dg.length;
+  renderRekapTeknisi(dg,dp,[]);
 
-  renderRekapTeknisi(dg,dp,dpg);
-
-  sGangguan.textContent=jumlahGangguan+jumlahPenggantian;
+  sGangguan.textContent=dg.length;
   sPemasangan.textContent=dp.length;
-  sPenggantian.textContent=jumlahPenggantian;
-  sTotal.textContent=jumlahGangguan+jumlahPenggantian+dp.length;
+  sTotal.textContent=dg.length+dp.length;
 
-  tableGangguan.innerHTML=filterByMonth(filter(data.gangguan,'searchGangguan'),'monthGangguan').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${String(x.jenis||'').split(' | ').map((jenis,i)=>`<span style="display:inline-block;font-weight:800;font-size:12px;line-height:1.4;color:${i===0?'#92400e':'#111827'};background:${i===0?'#ffedd5':'#f3f4f6'};padding:5px 8px;border-radius:999px;margin:2px 1px">${esc(jenis)}</span>`).join('')}</td><td>${esc(x.ket)}</td><td>${rowButtons('gangguan',x.id)}</td></tr>`).join('')||empty();
+  const gangguanTerfilter=filterByMonth(filter(semuaGangguan,'searchGangguan'),'monthGangguan');
+  tableGangguan.innerHTML=gangguanTerfilter.map((x,i)=>{
+    const jenisHtml=String(x.jenis||'').split(' | ').map((jenis,j)=>
+      `<span style="display:inline-block;font-weight:800;font-size:12px;line-height:1.4;color:${j===0?'#92400e':'#111827'};background:${j===0?'#ffedd5':'#f3f4f6'};padding:5px 8px;border-radius:999px;margin:2px 1px">${esc(jenis)}</span>`
+    ).join('');
+    const aksi=x._source==='gangguan'?rowButtons('gangguan',x.id):'<span class="badge orange">Data penggantian lama</span>';
+    return `<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${jenisHtml}</td><td>${esc(x.ket)}</td><td>${aksi}</td></tr>`;
+  }).join('')||empty();
+
   tablePemasangan.innerHTML=filterByMonth(filter(data.pemasangan,'searchPemasangan'),'monthPemasangan').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${esc(x.ket)}</td><td>${rowButtons('pemasangan',x.id)}</td></tr>`).join('')||empty();
-  tablePenggantian.innerHTML=filterByMonth(filter(data.penggantian,'searchPenggantian'),'monthPenggantian').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${esc(x.lama)}</td><td>${esc(x.baru)}</td><td>${esc(x.ket)}</td><td>${rowButtons('penggantian',x.id)}</td></tr>`).join('')||empty();
 
   const all=[
     ...dg.map(x=>({...x,menu:'Gangguan',detail:x.jenis})),
-    ...dp.map(x=>({...x,menu:'Pemasangan',detail:'Pemasangan baru'})),
-    ...dpg.map(x=>({...x,menu:'Penggantian',detail:x.lama+' → '+x.baru}))
+    ...dp.map(x=>({...x,menu:'Pemasangan',detail:'Pemasangan baru'}))
   ].sort((a,b)=>String(b.tanggal||'').localeCompare(String(a.tanggal||'')));
 
   renderOlt();
@@ -1027,11 +1020,11 @@ ${detailInfo}
 }
 
 document.getElementById('dashboardMonth')?.addEventListener('change',render);
-['monthGangguan','monthPemasangan','monthPenggantian'].forEach(id=>{
+['monthGangguan','monthPemasangan'].forEach(id=>{
   document.getElementById(id)?.addEventListener('change',render);
 });
 
-['searchGangguan','searchPemasangan','searchPenggantian','searchOlt'].forEach(id=>{
+['searchGangguan','searchPemasangan','searchOlt'].forEach(id=>{
  const el=document.getElementById(id); if(el) el.addEventListener('input',render);
 });
 
