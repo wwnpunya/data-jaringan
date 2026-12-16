@@ -574,9 +574,9 @@ function openModal(type,id=null){
  let extra='';
  if(type==='gangguan') extra=`
  <div class="field"><label>Jenis Gangguan *</label><select class="select" id="fJenis" required>
- <option value="">-- Pilih --</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Modem Error</option><option>Adaptor Mati</option><option>Sinyal pendek</option><option>Kabel Backbone Putus</option><option>Perapian Kabel</option><option>Penambahan Tiang</option></select></div>
+ <option value="">-- Pilih --</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Router/Modem</option><option>Kabel Backbone</option><option>Perapian Kabel</option><option>Penggantian Tiang</option></select></div>
  <div class="field"><label>Jenis Penggantian *</label><select class="select" id="fJenis2" required>
- <option value="">-- Pilih --</option><option>Ganti Kabel</option><option>Ganti Adaptor</option><option>Ganti Modem</option><option>Resset Modem</option><option>Ganti Patchcord</option><option>pindah Lokasi Modem</option><option>Penggantian Tiang</option></select></div>
+ <option value="">-- Pilih --</option><option>Penggantian Kabel</option><option>Internet Tidak Bisa</option><option>Lemot</option><option>Kabel LOSS</option><option>Router/Modem</option><option>Kabel Backbone</option><option>Perapian Kabel</option><option>Penggantian Tiang</option></select></div>
  <div class="field"><label>Keterangan</label><textarea id="fKet" rows="3">${esc(old?.ket)}</textarea></div>`;
  
  if(type==='pemasangan') extra=`
@@ -895,7 +895,7 @@ function render(){
   sPenggantian.textContent=jumlahPenggantian;
   sTotal.textContent=jumlahGangguan+jumlahPenggantian+dp.length;
 
-  tableGangguan.innerHTML=filterByMonth(filter(data.gangguan,'searchGangguan'),'monthGangguan').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td><span class="badge orange">${esc(x.jenis)}</span></td><td>${esc(x.ket)}</td><td>${rowButtons('gangguan',x.id)}</td></tr>`).join('')||empty();
+  tableGangguan.innerHTML=filterByMonth(filter(data.gangguan,'searchGangguan'),'monthGangguan').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${String(x.jenis||'').split(' | ').map((jenis,i)=>`<span style="display:inline-block;font-weight:800;font-size:12px;line-height:1.4;color:${i===0?'#92400e':'#111827'};background:${i===0?'#ffedd5':'#f3f4f6'};padding:5px 8px;border-radius:999px;margin:2px 1px">${esc(jenis)}</span>`).join('')}</td><td>${esc(x.ket)}</td><td>${rowButtons('gangguan',x.id)}</td></tr>`).join('')||empty();
   tablePemasangan.innerHTML=filterByMonth(filter(data.pemasangan,'searchPemasangan'),'monthPemasangan').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${esc(x.ket)}</td><td>${rowButtons('pemasangan',x.id)}</td></tr>`).join('')||empty();
   tablePenggantian.innerHTML=filterByMonth(filter(data.penggantian,'searchPenggantian'),'monthPenggantian').map((x,i)=>`<tr><td>${i+1}</td><td>${formatTanggal(x.tanggal)}</td><td><b>${esc(x.pelanggan)}</b></td><td>${renderTeknisiVertikal(x.teknisi)}</td><td>${esc(x.lama)}</td><td>${esc(x.baru)}</td><td>${esc(x.ket)}</td><td>${rowButtons('penggantian',x.id)}</td></tr>`).join('')||empty();
 
