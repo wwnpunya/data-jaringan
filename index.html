@@ -143,6 +143,26 @@ td .btn{padding:6px 9px;font-size:11px}
   .card{padding:11px}
 }
 
+
+.customer-highlight,.detail-highlight{
+  color:#1d4ed8 !important;
+  font-weight:800 !important;
+}
+.rekap-teknisi-box.is-selected{
+  border:2px solid #4f46e5;
+  background:#eef2ff;
+  box-shadow:0 0 0 3px rgba(79,70,229,.12);
+}
+.tech-filter-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;
+  border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;
+}
+.tech-filter-bar button{
+  border:0;border-radius:8px;padding:7px 11px;background:#1d4ed8;color:#fff;
+  font-weight:700;cursor:pointer;
+}
+
 </style>
 
 <style id="teknisi-vertical-style">
@@ -254,6 +274,7 @@ td .btn{padding:6px 9px;font-size:11px}
     <div id="tableRekapTeknisi" class="rekap-teknisi-grid"></div>
   </div>
   <div class="card" style="margin-top:18px">
+    <div id="techFilterBar" class="tech-filter-bar" style="display:none"></div>
     <div class="table-wrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Menu</th><th>Pelanggan</th><th>Teknisi</th><th>Keterangan</th></tr></thead><tbody id="recent"></tbody></table></div>
   </div>
 </section>
@@ -915,6 +936,12 @@ function resetDashboardMonth(){
   render();
 }
 
+let selectedTechFilter=null;
+function pilihFilterTeknisi(nama){
+  selectedTechFilter = selectedTechFilter===nama ? null : nama;
+  render();
+}
+
 function render(){
   data.olt=data.olt||[];
   data.gangguan=(data.gangguan||[]).map(x=>({...x,jumlah:1,_source:'gangguan'}));
@@ -943,10 +970,10 @@ function render(){
       `<span style="display:inline-block;font-weight:800;font-size:12px;line-height:1.4;color:${j===0?'#92400e':'#111827'};background:${j===0?'#ffedd5':'#f3f4f6'};padding:5px 8px;border-radius:999px;margin:2px 1px">${esc(jenis)}</span>`
     ).join('');
     const aksi=x._source==='gangguan'?rowButtons('gangguan',x.id):'<span class="badge orange">Data penggantian lama</span>';
-    return `<tr><td data-label="No.">${i+1}</td><td data-label="Tanggal">${formatTanggal(x.tanggal)}</td><td data-label="Pelanggan"><b>${esc(x.pelanggan)}</b></td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Jenis Gangguan / Penggantian">${jenisHtml}</td><td data-label="Keterangan">${esc(x.ket)||'-'}</td><td data-label="Aksi">${aksi}</td></tr>`;
+    return `<tr><td data-label="No.">${i+1}</td><td data-label="Tanggal">${formatTanggal(x.tanggal)}</td><td data-label="Pelanggan"><b class="customer-highlight">${esc(x.pelanggan)}</b></td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Jenis Gangguan / Penggantian">${jenisHtml}</td><td data-label="Keterangan"><span class="detail-highlight">${esc(x.ket)||'-'}</span></td><td data-label="Aksi">${aksi}</td></tr>`;
   }).join('')||empty();
 
-  tablePemasangan.innerHTML=filterByMonth(filter(data.pemasangan,'searchPemasangan'),'monthPemasangan').map((x,i)=>`<tr><td data-label="No.">${i+1}</td><td data-label="Tanggal">${formatTanggal(x.tanggal)}</td><td data-label="Pelanggan"><b>${esc(x.pelanggan)}</b></td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Keterangan">${esc(x.ket)||'-'}</td><td data-label="Aksi">${rowButtons('pemasangan',x.id)}</td></tr>`).join('')||empty();
+  tablePemasangan.innerHTML=filterByMonth(filter(data.pemasangan,'searchPemasangan'),'monthPemasangan').map((x,i)=>`<tr><td data-label="No.">${i+1}</td><td data-label="Tanggal">${formatTanggal(x.tanggal)}</td><td data-label="Pelanggan"><b class="customer-highlight">${esc(x.pelanggan)}</b></td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Keterangan"><span class="detail-highlight">${esc(x.ket)||'-'}</span></td><td data-label="Aksi">${rowButtons('pemasangan',x.id)}</td></tr>`).join('')||empty();
 
   const all=[
     ...dg.map(x=>({...x,menu:'Gangguan',detail:x.jenis})),
@@ -954,7 +981,17 @@ function render(){
   ].sort((a,b)=>String(b.tanggal||'').localeCompare(String(a.tanggal||'')));
 
   renderOlt();
-  recent.innerHTML=all.map((x,i)=>`<tr><td data-label="No."><b>${i+1}</b></td><td data-label="Tanggal">${esc(formatTanggal(x.tanggal))}</td><td data-label="Menu"><span class="badge ${x.menu.toLowerCase()}">${x.menu}</span></td><td data-label="Pelanggan">${esc(x.pelanggan)}</td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Keterangan">${esc(x.detail)||'-'}</td></tr>`).join('')||empty();
+  const daftarTampil=selectedTechFilter
+    ? all.filter(x=>parseNamaTeknisi(x.teknisi).includes(selectedTechFilter))
+    : all;
+  const filterBar=document.getElementById('techFilterBar');
+  if(filterBar){
+    filterBar.style.display=selectedTechFilter?'flex':'none';
+    filterBar.innerHTML=selectedTechFilter
+      ? `<span>Menampilkan ${daftarTampil.length} kegiatan teknisi ${esc(selectedTechFilter)}</span><button type="button" onclick="pilihFilterTeknisi('${esc(selectedTechFilter)}')">Tampilkan Semua</button>`
+      : '';
+  }
+  recent.innerHTML=daftarTampil.map((x,i)=>`<tr><td data-label="No."><b>${i+1}</b></td><td data-label="Tanggal">${esc(formatTanggal(x.tanggal))}</td><td data-label="Menu"><span class="badge ${x.menu.toLowerCase()}">${x.menu}</span></td><td data-label="Pelanggan"><b class="customer-highlight">${esc(x.pelanggan)}</b></td><td data-label="Teknisi">${renderTeknisiVertikal(x.teknisi)}</td><td data-label="Keterangan"><span class="detail-highlight">${esc(x.detail)||'-'}</span></td></tr>`).join('')||empty();
 }
 function renderRekapTeknisi(gangguan,pemasangan,penggantian){
   const rekap=new Map();
@@ -978,7 +1015,7 @@ function renderRekapTeknisi(gangguan,pemasangan,penggantian){
   const count=document.getElementById('teknisiCount');
   const body=document.getElementById('tableRekapTeknisi');
   if(count)count.textContent=rows.length+' Teknisi';
-  if(body)body.innerHTML=rows.map((x,i)=>`<div class="rekap-teknisi-box"><div class="rekap-teknisi-name">${esc(x.nama)}</div><div class="rekap-teknisi-total"><b>${x.total}</b><span>kegiatan</span></div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Belum ada data teknisi pada periode ini.</div>';
+  if(body)body.innerHTML=rows.map((x,i)=>`<div class="rekap-teknisi-box ${selectedTechFilter===x.nama?'is-selected':''}" role="button" tabindex="0" aria-label="Tampilkan kegiatan ${esc(x.nama)}" onclick="pilihFilterTeknisi('${esc(x.nama)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pilihFilterTeknisi('${esc(x.nama)}')}"><div class="rekap-teknisi-name">${esc(x.nama)}</div><div class="rekap-teknisi-total"><b>${x.total}</b><span>kegiatan</span></div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Belum ada data teknisi pada periode ini.</div>';
 }
 
 function empty(){return '<tr><td colspan="12"><div class="empty">Belum ada data.</div></td></tr>'}
